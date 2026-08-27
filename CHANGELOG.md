@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.4 - 2026-08-27
+
+- `documents current` names the page of a one-page notebook instead of reporting none. The firmware
+  writes no live page pointer for such a document, so the page now comes from the tablet's last save, or
+  from the document having a single page, and the new `pageSource` field and table row says which of the
+  three answered. Takes `rmcommunication-ts` 0.2.3, which does the resolution.
+- `documents current` no longer prints a `pageId` that names no page of the document. It used to pass an
+  empty or outdated pointer through next to a null page number, which a consumer validating the pair
+  rejected as broken output. Reported as `ai/toolReMarkable#3`.
+
 ## 0.2.3 - 2026-08-27
 
 - Keeps the tablet password for every connection one command opens. The connection profile is now built

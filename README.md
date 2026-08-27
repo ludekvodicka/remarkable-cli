@@ -82,6 +82,12 @@ rmcli templates read <name> --output <file.json> [--json]
 document's own content file. Both are plain reads and neither stops the tablet UI. It reports
 `documentId: null` when the user is in the library list.
 
+`pageSource` says where the page number came from: `content` is the live pointer the tablet rewrites on
+every page flip, `metadata` is the page of the last save, and `only-page` means the document has a single
+page and can be showing nothing else. A one-page notebook usually needs the second or third of those,
+because the firmware leaves its live pointer empty. When no source answers, `pageId`, `pageNumber` and
+`pageIndex` are null together and `pageCount` still reports the real count.
+
 `pages render` downloads the document as a verified rmdoc backup and renders from that archive, which is
 the only page source that does not stop the tablet UI. Pass `--archive` instead of `--backup-dir` to
 reuse a download you already have. Pass `--template` to draw the ruled background; the template itself

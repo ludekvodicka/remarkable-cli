@@ -67,6 +67,11 @@ It answers from the tablet, live. `documentId` is `null` when the user is in the
 than inside a document, which is an answer, not a failure. `pageNumber` is the number the tablet
 prints; `observedAt` says when it was read.
 
+`pageSource` grades that page number: `content` is live, `metadata` is the page of the tablet's last
+save, and `only-page` means the document has one page. All three are usable; say which one you used only
+if the user is deciding something on the page being the current one. When every page field is `null`,
+the tablet did not say which page is open, so ask the user rather than rendering page 1.
+
 Do not answer this from a mirror or a cache. A local mirror reports its own last sync, which can be
 days old and can name a document the user closed long ago. `rmcli` is the live truth.
 

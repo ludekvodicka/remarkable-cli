@@ -1,6 +1,6 @@
 import { basename, extname, join, resolve } from "node:path";
 
-import type { WebDocumentEntry, WebImportProgress } from "rmcommunication-ts";
+import type { OpenPageSource, WebDocumentEntry, WebImportProgress } from "rmcommunication-ts";
 
 import { requirePositionals } from "../args.js";
 import type { Command } from "../context.js";
@@ -27,10 +27,22 @@ export const documentsCurrent: Command = {
         ["name", open.name ?? "-"],
         ["page", open.pageNumber === null ? "-" : `${open.pageNumber} of ${open.pageCount ?? "?"}`],
         ["pageId", open.pageId ?? "-"],
+        ["pageSource", describePageSource(open.pageSource)],
         ["observedAt", open.observedAt],
       ]));
   },
 };
+
+// A page number is worth as much as the source it came from, and only one of the three is live. Saying
+// which one turns "page 2 of 7" into something a person can trust or double-check.
+function describePageSource(source: OpenPageSource | null): string {
+  if (source === null) return "-";
+  else if (source === "content") return "content (live, written on every page flip)";
+  else if (source === "metadata") return "metadata (as of the tablet's last save)";
+  else if (source === "only-page") return "only-page (the document has a single page)";
+  else
+    throw new Error(`Unknown page source: ${JSON.stringify(source)}`);
+}
 
 export const documentsList: Command = {
   path: ["documents", "list"],

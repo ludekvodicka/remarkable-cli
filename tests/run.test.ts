@@ -186,8 +186,17 @@ describe("command dispatch", () => {
       pageNumber: 2,
       pageIndex: 2,
       pageCount: 2,
+      pageSource: "content",
       observedAt: OBSERVED_AT,
     });
+  });
+
+  it("says when the open page is only as fresh as the tablet's last save", async () => {
+    const { runtime, out } = harness({ pageId: PAGE_ID, pageNumber: 1, pageIndex: 0, pageCount: 1, pageSource: "metadata" });
+    await run(["documents", "current"], runtime);
+    const printed = out.join("");
+    expect(printed).toContain("1 of 1");
+    expect(printed).toContain("metadata (as of the tablet's last save)");
   });
 
   it("rejects a page that does not exist and an unreadable page token", async () => {
@@ -230,7 +239,7 @@ describe("command dispatch", () => {
   });
 });
 
-function harness(): {
+function harness(openDocument: Record<string, unknown> = {}): {
   readonly runtime: Runtime;
   readonly out: string[];
   readonly err: string[];
@@ -303,7 +312,9 @@ function harness(): {
       pageNumber: 2,
       pageIndex: 2,
       pageCount: 2,
+      pageSource: "content",
       observedAt: OBSERVED_AT,
+      ...openDocument,
     }),
     listDocuments: async () => [],
     readPage: async () => ({ documentId: DOCUMENT_ID, pageId: PAGE_ID, bytes: new Uint8Array([1]), revision: "r" }),
@@ -317,7 +328,16 @@ function harness(): {
         deleted: [],
         skippedUnstable: [],
         changedDocumentIds: [DOCUMENT_ID],
-        openDocument: { documentId: null, name: null, pageId: null, pageNumber: null, pageIndex: null, pageCount: null, observedAt: OBSERVED_AT },
+        openDocument: {
+          documentId: null,
+          name: null,
+          pageId: null,
+          pageNumber: null,
+          pageIndex: null,
+          pageCount: null,
+          pageSource: null,
+          observedAt: OBSERVED_AT,
+        },
         templatesSynced: true,
         finishedAt: OBSERVED_AT,
         localDurability: "file-and-directory",
