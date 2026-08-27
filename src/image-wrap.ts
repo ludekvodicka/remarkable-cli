@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, extname } from "node:path";
 
-import { PDFDocument, type PDFImage } from "pdf-lib";
+import type { PDFImage } from "pdf-lib";
 
 import { CliError } from "./errors.js";
 
@@ -30,6 +30,8 @@ export async function wrapImageAsPdf(imagePath: string, pdfPath: string): Promis
   if (!isImageExtension(extension))
     throw new CliError(`Wrapping needs one of ${IMAGE_EXTENSIONS.join(", ")}, got ${extension === "" ? imagePath : extension}`);
   const bytes = await readFile(imagePath);
+  // Only an image upload reaches pdf-lib, so it loads here instead of on every invocation of the CLI.
+  const { PDFDocument } = await import("pdf-lib");
   const document = await PDFDocument.create();
   let image: PDFImage;
   try {

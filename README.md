@@ -98,6 +98,11 @@ is read over SFTP, which does not interrupt anything either.
 A document positional accepts `current`, meaning whatever the tablet has open. A page positional
 accepts `current`, a page ID, or the **page number the tablet shows, counting from 1**.
 
+`current` is resolved by the command itself, on the connection it has already opened, so
+`pages render current current` is the whole "render the page I am looking at" flow in one run. Calling
+`documents current` first and passing its `documentId` on costs a second process and a second SSH
+handshake for an answer the command already has.
+
 `pages list` prints both `PAGE` and `INDEX`. `INDEX` is the raw position inside the document file and a
 deleted page leaves a gap in it, so only `PAGE` is the number a person sees. `pages render --json`
 reports `svg` and `png` sizes separately, because SVG user units and raster pixels are unrelated

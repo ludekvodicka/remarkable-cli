@@ -3,7 +3,6 @@ import { copyFile, mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 
 import type { MirrorSyncResult } from "rmcommunication-ts";
-import { derivePages, openMirrorIndex, pageImagePath } from "rmindex-ts";
 
 import { requirePositionals } from "../args.js";
 import type { CliContext, Command } from "../context.js";
@@ -93,6 +92,9 @@ export const mirrorSearch: Command = {
   async run(context) {
     const [query] = requirePositionals(context.positionals, ["query"]) as [string];
     const limit = numberOption(context, "limit", 20, 1, 200);
+    // rmindex-ts carries the SQLite binding, and only the commands in this file reach it, so every
+    // use here loads it rather than the CLI paying for it whatever the command is.
+    const { openMirrorIndex } = await import("rmindex-ts");
     const index = openMirrorIndex(mirrorDirectory(context));
     try {
       const hits = index.search(query, { limit }).map((hit) => ({
@@ -126,6 +128,7 @@ export const mirrorPage: Command = {
     const pageNumber = Number(page);
     if (!Number.isInteger(pageNumber) || pageNumber < 1)
       throw new CliError(`Give the page number the tablet prints, counting from 1, got ${page}`);
+    const { pageImagePath } = await import("rmindex-ts");
     const source = pageImagePath(mirrorDirectory(context), documentId, pageNumber);
     if (!existsSync(source))
       throw new CliError(`Page ${pageNumber} of ${documentId} is not in the mirror index. Run rmcli mirror index first.`);
@@ -146,6 +149,7 @@ export const mirrorStatus: Command = {
   interrupts: false,
   local: true,
   async run(context) {
+    const { openMirrorIndex } = await import("rmindex-ts");
     const index = openMirrorIndex(mirrorDirectory(context));
     try {
       const documents = index.listDocuments();
@@ -182,6 +186,7 @@ export async function updateIndex(
   mirrorRoot: string,
   options: { readonly force?: boolean } = {},
 ): Promise<IndexUpdate> {
+  const { derivePages, openMirrorIndex } = await import("rmindex-ts");
   const index = openMirrorIndex(mirrorRoot);
   try {
     const catalog = index.rebuild();

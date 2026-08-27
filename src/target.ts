@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 
-import { inspectRmdoc, type DocumentPage, type OpenDocument } from "rmcommunication-ts";
+import type { DocumentPage, OpenDocument } from "rmcommunication-ts";
 
 import type { CliContext } from "./context.js";
 import { CliError } from "./errors.js";
@@ -30,6 +30,7 @@ export async function resolveArchive(context: CliContext, documentId: string): P
   const backupDirectory = context.options.optional("backup-dir");
   if (archive !== null && backupDirectory !== null) throw new CliError("Give either --archive or --backup-dir, not both");
   if (archive !== null) {
+    const { inspectRmdoc } = await import("rmcommunication-ts");
     const inspection = await inspectRmdoc(archive, documentId);
     return { archivePath: resolve(archive), pages: inspection.document.pages, downloaded: false };
   }

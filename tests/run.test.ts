@@ -365,6 +365,7 @@ function harness(openDocument: Record<string, unknown> = {}): {
           locks.push("released");
         }
       },
+      close: async () => undefined,
     },
   };
 }

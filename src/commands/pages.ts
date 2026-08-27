@@ -1,6 +1,5 @@
 import { extname } from "node:path";
 
-import { renderRmdocPage, svgToPng } from "rmcommunication-ts";
 import type { DocumentPage, PageSvgOptions } from "rmcommunication-ts";
 
 import { requirePositionals } from "../args.js";
@@ -67,6 +66,7 @@ export const pagesRender: Command = {
         ? {}
         : { template: await readTemplate(context, templateName) }),
     };
+    const { renderRmdocPage, svgToPng } = await import("rmcommunication-ts");
     const rendered = await renderRmdocPage(archive.archivePath, document.documentId, page.id, options);
     const png = extension === ".png"
       ? await svgToPng(rendered.svg, width === null ? {} : { width: pixels(width) })

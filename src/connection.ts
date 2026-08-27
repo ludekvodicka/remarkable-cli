@@ -1,8 +1,7 @@
 import { exec } from "node:child_process";
 import { promisify } from "node:util";
 
-import { connectDevice, connectWebInterfaceOverSsh, UnknownHostKeyError, wifiProfile } from "rmcommunication-ts";
-import type { ConnectionProfile, Device, WebInterfaceClient } from "rmcommunication-ts";
+import type { ConnectionProfile, RemarkableSession } from "rmcommunication-ts";
 
 import { CliError } from "./errors.js";
 
@@ -27,12 +26,15 @@ export function readSettings(env: NodeJS.ProcessEnv): DeviceSettings {
   return { host, fingerprint, requestTimeoutMs: timeout };
 }
 
-export function deviceProfile(settings: DeviceSettings, env: NodeJS.ProcessEnv): ConnectionProfile {
+// Async only so that rmcommunication-ts loads here rather than when the CLI starts: a local command
+// never reaches this function and must not pay for the device stack.
+export async function deviceProfile(settings: DeviceSettings, env: NodeJS.ProcessEnv): Promise<ConnectionProfile> {
   if (settings.fingerprint === null)
     throw new CliError(
       "Missing RMCLI_FINGERPRINT. Run `rmcli device fingerprint` to read the tablet's host key,"
       + " check it against the tablet, then export it.",
     );
+  const { wifiProfile } = await import("rmcommunication-ts");
   return wifiProfile({
     host: settings.host,
     authentication: { kind: "password", password: passwordProvider(env) },
@@ -46,6 +48,7 @@ export async function readHostFingerprint(
   settings: DeviceSettings,
   env: NodeJS.ProcessEnv,
 ): Promise<{ readonly host: string; readonly fingerprint: string }> {
+  const { connectDevice, UnknownHostKeyError, wifiProfile } = await import("rmcommunication-ts");
   const profile = wifiProfile({
     host: settings.host,
     authentication: { kind: "password", password: passwordProvider(env) },
@@ -74,26 +77,12 @@ function passwordProvider(env: NodeJS.ProcessEnv): () => Promise<string> {
   };
 }
 
-export async function withDevice<T>(profile: ConnectionProfile, operation: (device: Device) => Promise<T>): Promise<T> {
-  const device = await connectDevice(profile);
-  try {
-    return await operation(device);
-  } finally {
-    await device.close();
-  }
-}
-
-export async function withWebInterface<T>(
-  profile: ConnectionProfile,
-  requestTimeoutMs: number,
-  operation: (web: WebInterfaceClient) => Promise<T>,
-): Promise<T> {
-  const web = await connectWebInterfaceOverSsh({ ssh: profile, requestTimeoutMs });
-  try {
-    return await operation(web);
-  } finally {
-    await web.close();
-  }
+// One SSH connection serves both the device reads and the Web Interface downloads. Opening two costs a
+// second handshake, which is about a second on WiFi and the largest single item in a command that reads
+// what is open and then downloads it.
+export async function openSession(profile: ConnectionProfile, requestTimeoutMs: number): Promise<RemarkableSession> {
+  const { connectSession } = await import("rmcommunication-ts");
+  return await connectSession(profile, { requestTimeoutMs });
 }
 
 async function commandPassword(command: string | null): Promise<string> {

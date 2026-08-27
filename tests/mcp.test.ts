@@ -116,7 +116,7 @@ async function connected(): Promise<{
   const root = await fixtureMirror();
   const index = openMirrorIndex(root);
   index.rebuild();
-  const server = buildServer(root, index);
+  const server = await buildServer(root, index);
   const client = new Client({ name: "test", version: "0" });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);

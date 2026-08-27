@@ -152,6 +152,7 @@ function harness(options: { readonly failFirstSync?: boolean } = {}): Harness {
           locks.push("released");
         }
       },
+      close: async () => undefined,
     },
   };
 }

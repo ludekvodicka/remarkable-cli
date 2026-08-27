@@ -47,7 +47,7 @@ the password from its stdout, which is where a password manager or a secret stor
 | what is open on the tablet | `rmcli documents current --json` |
 | what is on the tablet | `rmcli documents list --json` |
 | one document's details | `rmcli documents get <documentId> --json` |
-| to see a sketch or wireframe | `pages list` then `pages render`, below |
+| to see a sketch or wireframe | `rmcli pages render <documentId> <page> …`, below |
 | a local copy | `rmcli documents download <documentId> --backup-dir <dir> --json` |
 | a PDF, EPUB or image on the tablet | `rmcli documents upload <file> --name <name> --backup-dir <dir> [--folder <id>] --json` |
 | device and connection state | `rmcli device status --json` |
@@ -86,11 +86,18 @@ The page the user is looking at, in one command:
 rmcli pages render current current --output <dir>/page.png --backup-dir <dir> --json
 ```
 
-Any other page:
+`current` is an argument, not a first call: the command asks the tablet itself, over the connection it
+already has. Running `documents current` first and passing its `documentId` on costs a second process
+and a second SSH handshake for an answer the command already has.
+
+Any other page. Render it straight away; `pages list` is for when you need to see the page numbers
+first, and then its `archivePath` saves the second download:
 
 ```sh
-rmcli pages list <documentId> --backup-dir <dir> --json
 rmcli pages render <documentId> <page> --output <dir>/page.png --backup-dir <dir> --json
+
+rmcli pages list <documentId> --backup-dir <dir> --json
+rmcli pages render <documentId> <page> --output <dir>/page.png --archive <archivePath from above> --json
 ```
 
 Then open the PNG with your file-reading tool. `--width <px>` sets the raster size and applies to PNG

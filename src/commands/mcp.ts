@@ -1,10 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { openMirrorIndex, pageImagePath, type MirrorIndex } from "rmindex-ts";
-import { z } from "zod";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { MirrorIndex } from "rmindex-ts";
 
 import packageMetadata from "../../package.json" with { type: "json" };
 import type { Command } from "../context.js";
@@ -21,8 +19,10 @@ export const mcpServe: Command = {
   longLived: true,
   async run(context) {
     const root = mirrorDirectory(context);
+    const { openMirrorIndex } = await import("rmindex-ts");
+    const { StdioServerTransport } = await import("@modelcontextprotocol/sdk/server/stdio.js");
     const index = openMirrorIndex(root);
-    const server = buildServer(root, index);
+    const server = await buildServer(root, index);
     try {
       // stdout carries the protocol from here on, so nothing else may print to it.
       await server.connect(new StdioServerTransport());
@@ -40,7 +40,12 @@ export const mcpServe: Command = {
 
 // Read-only by construction: every tool reads the local mirror, none of them opens a device
 // connection, and there is deliberately no sync, write or delete tool and no escape hatch.
-export function buildServer(mirrorRoot: string, index: MirrorIndex): McpServer {
+// The MCP SDK and zod are the most expensive imports in the package and only this one command reaches
+// them, so they load here rather than when the CLI starts.
+export async function buildServer(mirrorRoot: string, index: MirrorIndex): Promise<McpServer> {
+  const { McpServer } = await import("@modelcontextprotocol/sdk/server/mcp.js");
+  const { pageImagePath } = await import("rmindex-ts");
+  const { z } = await import("zod");
   const server = new McpServer({ name: "rmcli-mirror", version: packageMetadata.version });
 
   server.registerTool("search", {

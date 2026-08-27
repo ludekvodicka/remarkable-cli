@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0 - 2026-08-27
+
+- A command opens one SSH connection instead of two. `pages render current current`, `pages list
+  current` and `device status` each read the device and use the Web Interface, and each used to pay a
+  separate handshake for the second one. The connection is opened by whichever client asks first and is
+  released with the device lock, so `mirror watch` still reconnects per iteration rather than holding a
+  link across the hours the tablet spends asleep. Needs `rmcommunication-ts` with `connectSession`.
+  Reported as `ai/toolReMarkable#5`.
+- Starting the CLI costs about 95 ms instead of about 500 ms. Every invocation used to load the MCP SDK,
+  `pdf-lib`, `sharp`, `ssh2` and the SQLite binding before it looked at the command, so a caller that
+  spawns `rmcli` per action paid all of it per action. Each dependency now loads inside the code path
+  that uses it: `documents current` loads only the SSH stack, `pages render` only the renderer, and the
+  MCP SDK only when `mcp serve` starts. `--help` loads none of them. Reported as `ai/toolReMarkable#4`.
+- Documentation: `current` is stated as a document argument the command resolves itself, so
+  `documents current` is not a first call before `pages list` or `pages render`. The two-command version
+  of that flow ran two processes and opened two connections to answer one question.
+
 ## 0.2.4 - 2026-08-27
 
 - `documents current` names the page of a one-page notebook instead of reporting none. The firmware

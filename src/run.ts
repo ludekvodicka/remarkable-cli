@@ -64,6 +64,8 @@ export interface Runtime {
   readonly withDevice: <T>(operation: (device: Device) => Promise<T>) => Promise<T>;
   readonly discoverFingerprint: () => Promise<{ readonly host: string; readonly fingerprint: string }>;
   readonly withLock: <T>(operation: () => Promise<T>) => Promise<T>;
+  /** Closes the connection the run opened, if any. `withLock` already does it; this covers the rest. */
+  readonly close: () => Promise<void>;
 }
 
 export function resolveCommand(tokens: readonly string[]): { readonly command: Command; readonly positionals: readonly string[] } {
@@ -102,8 +104,12 @@ export async function run(argv: readonly string[], runtime: Runtime): Promise<vo
     // A watch loop would otherwise hold the per-host lock for as long as it runs.
     withLock: command.longLived === true ? runtime.withLock : passThrough,
   };
-  if (command.longLived === true || command.local === true) await command.run(context);
-  else await runtime.withLock(async () => await command.run(context));
+  try {
+    if (command.longLived === true || command.local === true) await command.run(context);
+    else await runtime.withLock(async () => await command.run(context));
+  } finally {
+    await runtime.close();
+  }
 }
 
 export function helpText(): string {
