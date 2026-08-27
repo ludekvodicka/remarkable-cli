@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.3 - 2026-08-27
+
+- Keeps the tablet password for every connection one command opens. The connection profile is now built
+  once per invocation; each rebuild took `RMCLI_PASSWORD` out of the environment, so a command that used
+  both the device and the Web Interface connection, such as `device status` or
+  `pages render current current`, failed the second one with `Missing RMCLI_PASSWORD`.
+
 ## 0.2.2 - 2026-08-21
 
 - Reports the MCP server version from the package metadata instead of a separate hard-coded value,
