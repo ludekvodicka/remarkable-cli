@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.1 - 2026-08-31
+
+- `pages list` reports the document `name`, and, when the document was given as `current`, the open page
+  it resolved: `pageId`, `pageNumber`, `pageIndex` and `pageSource`, the fields `documents current`
+  prints. The four are null together when the document was named outright, and when the tablet named no
+  page. A consumer that snapshots the open document used to run `documents current` beside the listing
+  for the name and the open page, which is a second process and a second device command for readings the
+  listing already had. `pages render` reports the `name` for the same reason. It costs no extra device
+  read. Reported as `ai/toolReMarkable#6`.
+
 ## 0.3.0 - 2026-08-27
 
 - A command opens one SSH connection instead of two. `pages render current current`, `pages list

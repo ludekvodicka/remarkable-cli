@@ -103,6 +103,12 @@ accepts `current`, a page ID, or the **page number the tablet shows, counting fr
 `documents current` first and passing its `documentId` on costs a second process and a second SSH
 handshake for an answer the command already has.
 
+`pages list` and `pages render` report the document `name`, and `pages list` reports the page a
+`current` document token resolved to: `pageId`, `pageNumber`, `pageIndex` and `pageSource`, the fields
+`documents current` prints. The four are null together when the document was named outright, and when
+the tablet named no page. A caller that holds a snapshot of the open document therefore fills it from
+`pages list current` alone.
+
 `pages list` prints both `PAGE` and `INDEX`. `INDEX` is the raw position inside the document file and a
 deleted page leaves a gap in it, so only `PAGE` is the number a person sees. `pages render --json`
 reports `svg` and `png` sizes separately, because SVG user units and raster pixels are unrelated

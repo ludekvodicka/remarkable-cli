@@ -13,6 +13,8 @@ export interface ResolvedDocument {
 
 export interface ResolvedArchive {
   readonly archivePath: string;
+  /** The document's own name, so a caller never needs `documents current` for the header of a listing. */
+  readonly name: string;
   readonly pages: readonly DocumentPage[];
   readonly downloaded: boolean;
 }
@@ -32,13 +34,23 @@ export async function resolveArchive(context: CliContext, documentId: string): P
   if (archive !== null) {
     const { inspectRmdoc } = await import("rmcommunication-ts");
     const inspection = await inspectRmdoc(archive, documentId);
-    return { archivePath: resolve(archive), pages: inspection.document.pages, downloaded: false };
+    return {
+      archivePath: resolve(archive),
+      name: inspection.document.name,
+      pages: inspection.document.pages,
+      downloaded: false,
+    };
   }
   if (backupDirectory === null)
     throw new CliError("Missing --backup-dir, or pass --archive <file.rmdoc> to reuse a download you already have");
   const backup = await context.withWeb(async (web) =>
     await web.downloadDocument({ documentId, backupDirectory: resolve(backupDirectory) }));
-  return { archivePath: backup.archivePath, pages: backup.document.pages, downloaded: true };
+  return {
+    archivePath: backup.archivePath,
+    name: backup.document.name,
+    pages: backup.document.pages,
+    downloaded: true,
+  };
 }
 
 // A page is named the way a person would say it: the number printed on the tablet, the word `current`,

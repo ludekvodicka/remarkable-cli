@@ -20,17 +20,28 @@ export const pagesList: Command = {
     const document = await resolveDocument(context, token);
     const archive = await resolveArchive(context, document.documentId);
     const raw = context.options.flag("raw");
+    // Resolving `current` already read the open page, so reporting it here saves the caller a second
+    // process and a second connection for `documents current`. The four fields are null together when
+    // the target was named outright, and when the tablet named no page.
+    const open = document.open;
     const summary = {
       documentId: document.documentId,
+      name: archive.name,
+      pageId: open?.pageId ?? null,
+      pageNumber: open?.pageNumber ?? null,
+      pageIndex: open?.pageIndex ?? null,
+      pageSource: open?.pageSource ?? null,
       archivePath: archive.archivePath,
       downloaded: archive.downloaded,
       pages: archive.pages.map((page) => describePage(page, raw)),
     };
-    emit(context.streams, context.json, summary, () =>
+    emit(context.streams, context.json, summary, () => [
+      `${archive.name}${summary.pageNumber === null ? "" : `, open page ${summary.pageNumber}`}`,
       table([
         ["PAGE", "INDEX", "PAGE ID", "TEMPLATE"],
         ...archive.pages.map((page) => [String(page.number), String(page.index), page.id, page.template ?? "-"]),
-      ]));
+      ]),
+    ].join("\n"));
   },
 };
 
@@ -75,6 +86,7 @@ export const pagesRender: Command = {
     const path = await writeBinary(output, bytes);
     const summary = {
       documentId: document.documentId,
+      name: archive.name,
       pageId: page.id,
       pageNumber: page.number,
       template: rendered.page.template,

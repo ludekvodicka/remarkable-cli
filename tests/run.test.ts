@@ -150,6 +150,9 @@ describe("command dispatch", () => {
     expect(downloads).toEqual([{ documentId: DOCUMENT_ID, backupDirectory: resolve("backups") }]);
     const parsed = JSON.parse(out.join(""));
     expect(parsed.downloaded).toBe(true);
+    expect(parsed.name).toBe("Sketches");
+    // The target was named outright, so no open page was resolved and none is reported.
+    expect(parsed).toMatchObject({ pageId: null, pageNumber: null, pageIndex: null, pageSource: null });
     expect(parsed.pages).toEqual([
       {
         id: PAGE_ID,
@@ -171,9 +174,36 @@ describe("command dispatch", () => {
   });
 
   it("resolves `current` to the document the tablet has open", async () => {
-    const { runtime, downloads } = harness();
+    const { runtime, out, downloads } = harness();
     await run(["pages", "list", "current", "--backup-dir", "backups", "--json"], runtime);
     expect(downloads).toEqual([{ documentId: DOCUMENT_ID, backupDirectory: resolve("backups") }]);
+    // The listing carries the name and the page it resolved, so a caller needs no second command.
+    expect(JSON.parse(out.join(""))).toMatchObject({
+      documentId: DOCUMENT_ID,
+      name: "Sketches",
+      pageId: SECOND_PAGE_ID,
+      pageNumber: 2,
+      pageIndex: 2,
+      pageSource: "content",
+    });
+  });
+
+  it("reports null page fields when the tablet names no open page", async () => {
+    const { runtime, out } = harness({ pageId: null, pageNumber: null, pageIndex: null, pageSource: null });
+    await run(["pages", "list", "current", "--backup-dir", "backups", "--json"], runtime);
+    expect(JSON.parse(out.join(""))).toMatchObject({
+      name: "Sketches",
+      pageId: null,
+      pageNumber: null,
+      pageIndex: null,
+      pageSource: null,
+    });
+  });
+
+  it("heads the human listing with the document name and the open page", async () => {
+    const { runtime, out } = harness();
+    await run(["pages", "list", "current", "--backup-dir", "backups"], runtime);
+    expect(out.join("")).toContain("Sketches, open page 2");
   });
 
   it("reports what the tablet has open", async () => {

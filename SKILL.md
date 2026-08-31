@@ -116,6 +116,11 @@ IDs between commands.
 number: a deleted page leaves a gap in `index` while `number` stays contiguous. Never show `index` to
 a user and never add one to it.
 
+`pages list` and `pages render` report the document `name`. With `pages list current` the listing also
+carries the open page it resolved, as `pageId`, `pageNumber`, `pageIndex` and `pageSource`, so you do
+not need `documents current` beside it. Those four are null together when you named the document
+yourself, and when the tablet named no page.
+
 ### Reuse a download
 
 `pages list` and `pages render` print `archivePath`. Pass it back as `--archive <file.rmdoc>` instead
