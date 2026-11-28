@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2 - 2026-11-28
+
+- Migrates build, release verification, and CI workflows from npm to `pnpm@12.8.1` and adds type-aware `oxlint` checks.
+
 ## 0.3.1 - 2026-08-31
 
 - `pages list` reports the document `name`, and, when the document was given as `current`, the open page
