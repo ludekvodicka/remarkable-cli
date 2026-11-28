@@ -147,37 +147,6 @@
       "rules": {
         "no-unused-expressions": "off"
       }
-    },
-    {
-      "files": [
-        "tests/mcp.test.ts",
-        "tests/run.test.ts"
-      ],
-      "rules": {
-        "typescript/no-unsafe-assignment": "off"
-      }
-    },
-    {
-      "files": [
-        "tests/mcp.test.ts",
-        "tests/mirror.test.ts",
-        "tests/run.test.ts"
-      ],
-      "rules": {
-        "typescript/no-unsafe-member-access": "off"
-      }
-    },
-    {
-      "files": [
-        "src/commands/mcp.ts",
-        "tests/lock.test.ts",
-        "tests/mirror.test.ts",
-        "tests/run.test.ts",
-        "tests/runtime.test.ts"
-      ],
-      "rules": {
-        "typescript/require-await": "off"
-      }
     }
   ]
 }

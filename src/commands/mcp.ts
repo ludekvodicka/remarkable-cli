@@ -51,7 +51,7 @@ export async function buildServer(mirrorRoot: string, index: MirrorIndex): Promi
   server.registerTool("search", {
     description: "Search the mirrored tablet by document name, folder path and typed page text.",
     inputSchema: { query: z.string().min(1), limit: z.number().int().min(1).max(200).optional() },
-  }, async ({ query, limit }) => json(index.search(query, limit === undefined ? {} : { limit }).map((hit) => ({
+  }, ({ query, limit }) => json(index.search(query, limit === undefined ? {} : { limit }).map((hit) => ({
     documentId: hit.document.id,
     path: hit.document.path,
     pageNumber: hit.pageNumber,
@@ -61,12 +61,12 @@ export async function buildServer(mirrorRoot: string, index: MirrorIndex): Promi
   server.registerTool("list_documents", {
     description: "List every document and folder in the mirror, with its folder path.",
     inputSchema: {},
-  }, async () => json(index.listDocuments()));
+  }, () => json(index.listDocuments()));
 
   server.registerTool("get_document", {
     description: "Details of one document in the mirror.",
     inputSchema: { documentId: z.string().min(1) },
-  }, async ({ documentId }) => {
+  }, ({ documentId }) => {
     const document = index.getDocument(documentId);
     return document === null ? failure(`The mirror has no document ${documentId}`) : json(document);
   });
@@ -84,12 +84,12 @@ export async function buildServer(mirrorRoot: string, index: MirrorIndex): Promi
   server.registerTool("get_open_document", {
     description: "Which document the tablet had open at the last sync. This is mirrored state, not live.",
     inputSchema: {},
-  }, async () => json(index.openDocument()));
+  }, () => json(index.openDocument()));
 
   server.registerTool("mirror_status", {
     description: "How much the mirror holds and when it was last synced.",
     inputSchema: {},
-  }, async () => {
+  }, () => {
     const documents = index.listDocuments();
     return json({
       documents: documents.filter((document) => document.type === "document").length,

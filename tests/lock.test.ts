@@ -19,7 +19,7 @@ describe("device lock", () => {
     const dead = await exitedProcessId();
     await writeLock(host, `${dead}\n`);
 
-    await expect(withDeviceLock(host, async () => "ran")).resolves.toBe("ran");
+    await expect(withDeviceLock(host, () => Promise.resolve("ran"))).resolves.toBe("ran");
     await expect(readFile(lockPath(host), "utf8")).rejects.toMatchObject({ code: "ENOENT" });
   });
 
@@ -27,14 +27,14 @@ describe("device lock", () => {
     const host = uniqueHost();
     await writeLock(host, "");
 
-    await expect(withDeviceLock(host, async () => "ran")).resolves.toBe("ran");
+    await expect(withDeviceLock(host, () => Promise.resolve("ran"))).resolves.toBe("ran");
   });
 
   it("reports a live holder with its PID and leaves the lock alone", async () => {
     const host = uniqueHost();
     await writeLock(host, `${process.pid}\n`);
 
-    await expect(withDeviceLock(host, async () => "ran")).rejects.toThrow(`PID ${process.pid}`);
+    await expect(withDeviceLock(host, () => Promise.resolve("ran"))).rejects.toThrow(`PID ${process.pid}`);
     expect(await readFile(lockPath(host), "utf8")).toContain(String(process.pid));
   });
 
@@ -42,12 +42,12 @@ describe("device lock", () => {
     const host = uniqueHost();
     let inner: unknown = null;
     await withDeviceLock(host, async () => {
-      inner = await withDeviceLock(host, async () => "nested").catch((error: unknown) => error);
+      inner = await withDeviceLock(host, () => Promise.resolve("nested")).catch((error: unknown) => error);
     });
 
     expect(inner).toBeInstanceOf(Error);
     expect((inner as Error).message).toContain(`PID ${process.pid}`);
-    await expect(withDeviceLock(host, async () => "ran")).resolves.toBe("ran");
+    await expect(withDeviceLock(host, () => Promise.resolve("ran"))).resolves.toBe("ran");
   });
 });
 

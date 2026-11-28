@@ -13,16 +13,17 @@ vi.mock("rmcommunication-ts", async (importOriginal) => {
         host: profile.host,
         fingerprint: `SHA256:${"A".repeat(43)}`,
         device: {
-          identity: async () => ({ deviceId: "RM02" }),
-          runtimeObservation: async () => ({ uptimeSeconds: 1, xochitlPid: 422, xochitlService: "active" }),
-          close: async () => undefined,
+          identity: () => Promise.resolve({ deviceId: "RM02" }),
+          runtimeObservation: () => Promise.resolve({ uptimeSeconds: 1, xochitlPid: 422, xochitlService: "active" }),
+          close: () => Promise.resolve(undefined),
         } as unknown as Device,
         web: {
-          listDocuments: async () => [{ id: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" }],
-          close: async () => undefined,
+          listDocuments: () => Promise.resolve([{ id: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" }]),
+          close: () => Promise.resolve(undefined),
         } as unknown as WebInterfaceClient,
-        close: async () => {
+        close: () => {
           state.closes++;
+          return Promise.resolve();
         },
       };
     },
@@ -57,8 +58,8 @@ describe("cli runtime", () => {
   it("releases the connection with the lock, so a watch loop reconnects per iteration", async () => {
     const runtime = cliRuntime(environment(), { out: () => undefined, err: () => undefined });
 
-    await runtime.withLock(async () => { await runtime.withDevice(async () => undefined); });
-    await runtime.withLock(async () => { await runtime.withDevice(async () => undefined); });
+    await runtime.withLock(async () => { await runtime.withDevice(() => Promise.resolve(undefined)); });
+    await runtime.withLock(async () => { await runtime.withDevice(() => Promise.resolve(undefined)); });
 
     expect(state.passwords).toHaveLength(2);
     expect(state.closes).toBe(2);

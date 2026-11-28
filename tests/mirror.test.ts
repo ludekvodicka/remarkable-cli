@@ -77,7 +77,8 @@ describe("mirror commands over a local mirror", () => {
 
     const searching = harness();
     await run(["mirror", "search", "poznamky", "--mirror-dir", root, "--json"], searching.runtime);
-    expect(JSON.parse(searching.out.join(""))[0]).toMatchObject({ path: "Poznámky" });
+    const hits = JSON.parse(searching.out.join("")) as unknown[];
+    expect(hits[0]).toMatchObject({ path: "Poznámky" });
 
     const status = harness();
     await run(["mirror", "status", "--mirror-dir", root, "--json"], status.runtime);
@@ -116,10 +117,10 @@ function harness(options: { readonly failFirstSync?: boolean } = {}): Harness {
   const out: string[] = [];
   const err: string[] = [];
   const device = {
-    syncMirror: async (mirrorDirectory: string, syncOptions: Record<string, unknown>) => {
+    syncMirror: (mirrorDirectory: string, syncOptions: Record<string, unknown>) => {
       syncs.push({ mirrorDirectory, ...syncOptions });
-      if (options.failFirstSync === true && syncs.length === 1) throw new Error("device is asleep");
-      return {
+      if (options.failFirstSync === true && syncs.length === 1) return Promise.reject(new Error("device is asleep"));
+      return Promise.resolve({
         downloaded: ["doc.metadata"],
         deleted: [],
         skippedUnstable: [],
@@ -131,7 +132,7 @@ function harness(options: { readonly failFirstSync?: boolean } = {}): Harness {
         templatesSynced: true,
         finishedAt: OBSERVED_AT,
         localDurability: "file-and-directory" as const,
-      };
+      });
     },
   } as unknown as Device;
   return {
@@ -141,9 +142,9 @@ function harness(options: { readonly failFirstSync?: boolean } = {}): Harness {
     err,
     runtime: {
       streams: { out: (text) => out.push(text), err: (text) => err.push(text) },
-      withWeb: async () => { throw new Error("mirror commands never use the Web Interface"); },
+      withWeb: () => Promise.reject(new Error("mirror commands never use the Web Interface")),
       withDevice: async (operation) => await operation(device),
-      discoverFingerprint: async () => ({ host: "10.0.0.1", fingerprint: `SHA256:${"A".repeat(43)}` }),
+      discoverFingerprint: () => Promise.resolve({ host: "10.0.0.1", fingerprint: `SHA256:${"A".repeat(43)}` }),
       withLock: async (operation) => {
         locks.push("acquired");
         try {
@@ -152,7 +153,7 @@ function harness(options: { readonly failFirstSync?: boolean } = {}): Harness {
           locks.push("released");
         }
       },
-      close: async () => undefined,
+      close: () => Promise.resolve(undefined),
     },
   };
 }

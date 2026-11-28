@@ -48,14 +48,14 @@ describe("mcp server over the mirror", () => {
   it("answers search and get_document from the mirror", async () => {
     const { client, close } = await connected();
     try {
-      const hits = JSON.parse(textOf(await client.callTool({ name: "search", arguments: { query: "poznamky" } })));
+      const hits = JSON.parse(textOf(await client.callTool({ name: "search", arguments: { query: "poznamky" } }))) as unknown[];
       expect(hits).toHaveLength(1);
       expect(hits[0]).toMatchObject({ documentId: DOCUMENT_ID, path: "Poznámky" });
 
       const document = JSON.parse(textOf(await client.callTool({
         name: "get_document",
         arguments: { documentId: DOCUMENT_ID },
-      })));
+      }))) as unknown;
       expect(document).toMatchObject({ id: DOCUMENT_ID, name: "Poznámky", type: "document" });
 
       const missing = await client.callTool({ name: "get_document", arguments: { documentId: "no-such-id" } });

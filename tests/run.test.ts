@@ -148,7 +148,7 @@ describe("command dispatch", () => {
     const { runtime, out, downloads } = harness();
     await run(["pages", "list", DOCUMENT_ID, "--backup-dir", "backups", "--json"], runtime);
     expect(downloads).toEqual([{ documentId: DOCUMENT_ID, backupDirectory: resolve("backups") }]);
-    const parsed = JSON.parse(out.join(""));
+    const parsed = JSON.parse(out.join("")) as { downloaded: boolean; name: string; pages: unknown[] };
     expect(parsed.downloaded).toBe(true);
     expect(parsed.name).toBe("Sketches");
     // The target was named outright, so no open page was resolved and none is reported.
@@ -170,7 +170,8 @@ describe("command dispatch", () => {
   it("keeps the raw CRDT entry out of the listing unless --raw is given", async () => {
     const { runtime, out } = harness();
     await run(["pages", "list", DOCUMENT_ID, "--backup-dir", "backups", "--raw", "--json"], runtime);
-    expect(JSON.parse(out.join("")).pages[0].raw).toEqual({ id: PAGE_ID });
+    const parsed = JSON.parse(out.join("")) as { pages: { raw: unknown }[] };
+    expect(parsed.pages[0]?.raw).toEqual({ id: PAGE_ID });
   });
 
   it("resolves `current` to the document the tablet has open", async () => {
@@ -303,7 +304,7 @@ function harness(openDocument: Record<string, unknown> = {}): {
     },
   };
   const web = {
-    listDocuments: async () => [
+    listDocuments: () => Promise.resolve([
       {
         id: DOCUMENT_ID,
         name: "Sketches",
@@ -314,28 +315,28 @@ function harness(openDocument: Record<string, unknown> = {}): {
         currentPage: 0,
         modifiedMs: 1_700_000_000_000,
       },
-    ],
-    downloadDocument: async (request: { documentId: string; backupDirectory: string }) => {
+    ]),
+    downloadDocument: (request: { documentId: string; backupDirectory: string }) => {
       downloads.push({ documentId: request.documentId, backupDirectory: request.backupDirectory });
-      return backup;
+      return Promise.resolve(backup);
     },
-    importPdf: async (request: Record<string, unknown>) => {
+    importPdf: (request: Record<string, unknown>) => {
       uploads.push({ kind: "pdf", ...request });
       reportScriptedProgress(request);
-      return { documentId: DOCUMENT_ID, name: "Deck", parentId: null, pages: [], receipt: { archivePath: "x" } };
+      return Promise.resolve({ documentId: DOCUMENT_ID, name: "Deck", parentId: null, pages: [], receipt: { archivePath: "x" } });
     },
-    importEpub: async (request: Record<string, unknown>) => {
+    importEpub: (request: Record<string, unknown>) => {
       uploads.push({ kind: "epub", ...request });
       reportScriptedProgress(request);
-      return { documentId: DOCUMENT_ID, name: "Book", parentId: null, pages: [], receipt: { archivePath: "x" } };
+      return Promise.resolve({ documentId: DOCUMENT_ID, name: "Book", parentId: null, pages: [], receipt: { archivePath: "x" } });
     },
   } as unknown as WebInterfaceClient;
   const device = {
-    identity: async () => ({ deviceId: "RM02" }),
-    runtimeObservation: async () => ({ uptimeSeconds: 1, xochitlPid: 422, xochitlService: "active" }),
-    probeCapabilities: async () => ({ read: true }),
-    enableWifiSsh: async () => undefined,
-    readOpenDocument: async () => ({
+    identity: () => Promise.resolve({ deviceId: "RM02" }),
+    runtimeObservation: () => Promise.resolve({ uptimeSeconds: 1, xochitlPid: 422, xochitlService: "active" }),
+    probeCapabilities: () => Promise.resolve({ read: true }),
+    enableWifiSsh: () => Promise.resolve(undefined),
+    readOpenDocument: () => Promise.resolve({
       documentId: DOCUMENT_ID,
       name: "Sketches",
       pageId: SECOND_PAGE_ID,
@@ -346,14 +347,14 @@ function harness(openDocument: Record<string, unknown> = {}): {
       observedAt: OBSERVED_AT,
       ...openDocument,
     }),
-    listDocuments: async () => [],
-    readPage: async () => ({ documentId: DOCUMENT_ID, pageId: PAGE_ID, bytes: new Uint8Array([1]), revision: "r" }),
-    readTemplate: async () => ({ items: [] }),
-    snapshotDocument: async () => ({ documentId: DOCUMENT_ID }),
-    mirrorDocuments: async () => ({ generation: "1" }),
-    syncMirror: async (mirrorDirectory: string, options: Record<string, unknown>) => {
+    listDocuments: () => Promise.resolve([]),
+    readPage: () => Promise.resolve({ documentId: DOCUMENT_ID, pageId: PAGE_ID, bytes: new Uint8Array([1]), revision: "r" }),
+    readTemplate: () => Promise.resolve({ items: [] }),
+    snapshotDocument: () => Promise.resolve({ documentId: DOCUMENT_ID }),
+    mirrorDocuments: () => Promise.resolve({ generation: "1" }),
+    syncMirror: (mirrorDirectory: string, options: Record<string, unknown>) => {
       mirrorSyncs.push({ mirrorDirectory, ...options });
-      return {
+      return Promise.resolve({
         downloaded: ["doc.metadata"],
         deleted: [],
         skippedUnstable: [],
@@ -371,9 +372,9 @@ function harness(openDocument: Record<string, unknown> = {}): {
         templatesSynced: true,
         finishedAt: OBSERVED_AT,
         localDurability: "file-and-directory",
-      };
+      });
     },
-    writePage: async () => ({ documentId: DOCUMENT_ID }),
+    writePage: () => Promise.resolve({ documentId: DOCUMENT_ID }),
   } as unknown as Device;
   return {
     out,
@@ -386,7 +387,7 @@ function harness(openDocument: Record<string, unknown> = {}): {
       streams: { out: (text) => out.push(text), err: (text) => err.push(text) },
       withWeb: async (operation) => await operation(web),
       withDevice: async (operation) => await operation(device),
-      discoverFingerprint: async () => ({ host: "10.0.0.1", fingerprint: `SHA256:${"A".repeat(43)}` }),
+      discoverFingerprint: () => Promise.resolve({ host: "10.0.0.1", fingerprint: `SHA256:${"A".repeat(43)}` }),
       withLock: async (operation) => {
         locks.push("acquired");
         try {
@@ -395,7 +396,7 @@ function harness(openDocument: Record<string, unknown> = {}): {
           locks.push("released");
         }
       },
-      close: async () => undefined,
+      close: () => Promise.resolve(undefined),
     },
   };
 }
