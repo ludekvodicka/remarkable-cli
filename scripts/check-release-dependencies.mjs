@@ -7,5 +7,5 @@ const local = Object.entries(packageJson.dependencies ?? {})
 if (local.length > 0)
   throw new Error(
     `Publish ${local.map(([name]) => name).join(" and ")} first, then replace the file: range(s) `
-    + `with a published semver range and refresh package-lock.json`,
+    + `with a published semver range and refresh pnpm-lock.yaml`,
   );

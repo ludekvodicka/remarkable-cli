@@ -33,17 +33,16 @@
   "engines": {
     "node": ">=22"
   },
-  "overrides": {
-    "esbuild": "0.28.2"
-  },
+  "packageManager": "pnpm@12.8.1",
   "scripts": {
     "build": "tsup",
+    "lint": "oxlint --type-aware",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:package": "npm run build && node dist/cli.js --help",
-    "check": "npm run typecheck && npm run test && npm run test:package",
-    "prepublishOnly": "node scripts/check-release-dependencies.mjs && npm run check && publint"
+    "test:package": "pnpm run build && node dist/cli.js --help",
+    "check": "pnpm run lint && pnpm run typecheck && pnpm test && pnpm run test:package",
+    "prepublishOnly": "node scripts/check-release-dependencies.mjs && pnpm run check && publint"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.30.0",
@@ -55,6 +54,8 @@
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
+    "oxlint": "1.95.0",
+    "oxlint-tsgolint": "7.0.2008",
     "publint": "^0.3.23",
     "tsup": "^8.5.1",
     "typescript": "^7.0.2",

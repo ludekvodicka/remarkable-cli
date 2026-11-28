@@ -1,0 +1,7 @@
+overrides:
+  esbuild: 0.28.2
+
+allowBuilds:
+  cpu-features: false
+  esbuild: true
+  ssh2: false

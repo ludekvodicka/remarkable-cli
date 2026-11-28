@@ -1,7 +1,15 @@
+# Private local and VCS metadata (never publish to public Git remotes)
+.axapp.json
+**/.atomix-shared.json
+.svn/
+CLAUDE.md
+AGENTS.md
+.private/
+.aidocs/
+.checkpoints/
+.worktrees/
+
 node_modules/
 dist/
 coverage/
 *.tgz
-
-# AI workflow artifacts stay in the private working copy
-.aidocs/
